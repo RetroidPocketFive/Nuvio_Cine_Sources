@@ -1,5 +1,6 @@
 {
-  "name": "vadapav-nuvio-provider",
-  "version": "1.0.0",
-  "private": true
+  "name": "nuvio-vidrift-provider",
+  "version": "11.0.0",
+  "private": true,
+  "description": "VidRift iframe embed provider for Nuvio"
 }

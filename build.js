@@ -1,6 +1,7 @@
-const fs=require('fs');
-for(const p of ['cinesrc','cinejoy','cinewave']){
- const s=`src/${p}/index.js`,d=`providers/${p}.js`;
- if(fs.existsSync(s)) fs.copyFileSync(s,d);
-}
-console.log('providers synced');
+var fs = require('fs');
+var path = require('path');
+var src = path.join(__dirname, 'src', 'vidrift', 'index.js');
+var destDir = path.join(__dirname, 'providers');
+fs.mkdirSync(destDir, { recursive: true });
+fs.copyFileSync(src, path.join(destDir, 'vidrift.js'));
+console.log('Built providers/vidrift.js');

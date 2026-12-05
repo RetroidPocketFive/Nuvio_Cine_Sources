@@ -1,54 +1,24 @@
 {
-  "name": "Nuvio Source Compatibility Test",
-  "version": "1.2.0",
-  "description": "Nuvio-compatible provider that searches Vadapav for matching movie and episode files.",
+  "name": "RetroidPocketFive Cine Sources",
+  "version": "11.0.0",
+  "description": "VidRift iframe embed provider for TMDB movies and TV episodes.",
   "scrapers": [
     {
-      "id": "vadapav",
-      "name": "Vadapav",
-      "description": "Searches Vadapav for matching movie and episode files.",
-      "version": "1.0.6",
-      "author": "Custom",
+      "id": "vidrift",
+      "name": "VidRift",
+      "description": "VidRift player embeds for movies and TV episodes. Playback, sources and subtitles are handled inside the iframe.",
+      "version": "11.0.0",
+      "author": "RetroidPocketFive",
       "supportedTypes": [
         "movie",
         "tv"
       ],
-      "filename": "providers/vadapav.js",
+      "filename": "providers/vidrift.js",
       "enabled": true,
-      "formats": [
-        "mp4",
-        "m3u8",
-        "mkv",
-        "webm",
-        "avi"
-      ],
-      "logo": "",
       "contentLanguage": [
         "en"
-      ]
-    },
-    {
-      "id": "nyxora",
-      "name": "Nyxora.",
-      "description": "Provider: Vidlink | English, Bangla, Hindi",
-      "version": "2.2.0",
-      "author": "Eclipsia",
-      "supportedTypes": [
-        "movie",
-        "tv"
       ],
-      "filename": "providers/eclipsia_test_nyxora.js",
-      "enabled": true,
-      "formats": [
-        "mp4",
-        "m3u8"
-      ],
-      "logo": "",
-      "contentLanguage": [
-        "en",
-        "hi",
-        "bn"
-      ]
+      "supportsExternalPlayer": false
     }
   ]
 }

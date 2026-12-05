@@ -1,22 +1,26 @@
-# Vadapav Nuvio Provider
+# RetroidPocketFive Cine Sources v11.0.0 — VidRift
 
-Searches Vadapav using its documented search API:
-- Search: `https://vadapav.mov/api/s/{query}`
-- File endpoint: `https://vadapav.mov/f/{id}`
+This is a VidRift-only Nuvio provider. CineJoy, CineWave and CineSrc are not included.
 
-## Setup
+## Playback model
 
-1. Add this repository in Nuvio's **Plugins** section using the raw manifest URL:
-   `https://raw.githubusercontent.com/RetroidPocketFive/Nuvio_Cine_Sources/main/manifest.json`
-2. Refresh the repository and enable the Vadapav provider.
-3. Test a movie or episode you are authorized to access.
+The provider returns VidRift's documented iframe URL as an `Embed` stream. It deliberately does not fetch the embed page or attempt to extract media URLs: VidRift documents that its `/embed/*` routes must be loaded inside an iframe and return 403 to scripted fetches.
 
-## Metadata
+## URL patterns
 
-The provider does not require a TMDB API key. It attempts to read the title from the public TMDB web page for the ID passed by Nuvio, then searches Vadapav. This is a keyless workaround, not an official TMDB API integration, and may fail if TMDB changes its page markup or blocks the request.
+- Movie: `https://embed.vidrift.net/embed/movie/{tmdb_id}`
+- TV: `https://embed.vidrift.net/embed/tv/{tmdb_id}/{season}/{episode}`
 
-## Playback notes
+Example Fight Club (TMDB 550):
 
-Vadapav's developer documentation describes `/f/{id}` as the file endpoint and says it supports HTTP Range requests. The provider filters out folders returned by search so that only file results are offered to Nuvio. Playback still needs to be tested in the installed Nuvio build.
+`https://embed.vidrift.net/embed/movie/550`
 
-Use only content you have the right to access. Some app-store builds of Nuvio may not support plugins; check for a Plugins section in your installed build.
+## Important compatibility test
+
+This provider depends on Nuvio's player correctly rendering streams marked `quality: "Embed"` as an unsandboxed iframe with fullscreen and autoplay permissions. The provider can generate the correct URL, but successful in-app playback must be confirmed on the target Nuvio Android build.
+
+Do not add an iframe `sandbox` attribute. VidRift's documentation says sandboxing prevents playback. Keep the iframe's normal referrer policy.
+
+## Build
+
+Run `node build.js` to copy `src/vidrift/index.js` to `providers/vidrift.js`.
