@@ -255,12 +255,12 @@ repo_source = repo_file.read_text(encoding="utf-8")
 if "import com.ivor.openstream.data.remote.TraktApi" not in repo_source:
     repo_source = repo_source.replace(
         "import com.ivor.openstream.data.remote.TmdbApi",
-        "import com.ivor.openstream.data.remote.TmdbApi\\nimport com.ivor.openstream.data.remote.TraktApi\\nimport com.ivor.openstream.data.remote.toAnimeDto"
+        "import com.ivor.openstream.data.remote.TmdbApi\nimport com.ivor.openstream.data.remote.TraktApi\nimport com.ivor.openstream.data.remote.toAnimeDto"
     )
 if "private val traktApi: TraktApi" not in repo_source:
     repo_source = repo_source.replace(
         "    private val api: TmdbApi,",
-        "    private val api: TmdbApi,\\n    private val traktApi: TraktApi,"
+        "    private val api: TmdbApi,\n    private val traktApi: TraktApi,"
     )
 
 catalog_anchor = "private suspend fun fetchCatalog(catalog: AnimeCatalog, api: TmdbApi): Result<List<AnimeDto>> = runCatching {"
