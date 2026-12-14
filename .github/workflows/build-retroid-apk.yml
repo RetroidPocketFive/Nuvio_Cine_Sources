@@ -60,11 +60,13 @@ jobs:
           fi
           chmod +x ./gradlew
           ./gradlew --no-daemon :app:assembleDebug
+          echo "Generated APK files:"
+          find app/build/outputs -type f -name "*.apk" -print
 
       - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
           name: retroid-test-apk
-          path: openstream/app/build/outputs/apk/debug/app-debug.apk
+          path: openstream/app/build/outputs/**/*.apk
           if-no-files-found: error
           retention-days: 14
