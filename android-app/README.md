@@ -14,6 +14,12 @@ The build applies a small local patch that detects VidRift embed URLs and opens 
 
 The workflow builds the upstream OpenStream project with the VidRift patch. It does not change the existing Nuvio provider files in the repository.
 
+## Metadata migration: Trakt + TVmaze
+
+The APK workflow now adds typed Trakt v2 and TVmaze API clients to the OpenStream checkout and exposes the Trakt Client ID through `BuildConfig.TRAKT_CLIENT_ID`. This is the first migration stage only: the existing OpenStream repository/screens still use TMDB until the catalogue, search, details, and episode flows are migrated and tested. Do not remove the TMDB secret yet or assume the new providers are already powering the home screen.
+
+Create a Trakt application at https://trakt.tv/oauth/applications and add its **Client ID** as a repository Actions secret named `TRAKT_CLIENT_ID`. Do not add the Client Secret; public catalogue requests use the Client ID. TVmaze's public API does not require a key.
+
 ## Notes
 
 - Requires Android 8.0 (API 26) or newer, matching the upstream app's minimum SDK.
