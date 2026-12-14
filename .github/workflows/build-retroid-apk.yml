@@ -33,7 +33,6 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          # Use a space-separated package list; the action splits this input on spaces.
           tools: false
           platform-tools: true
           packages: "platforms;android-37.0 build-tools;37.0.0"
@@ -50,11 +49,9 @@ jobs:
             ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
           fi
 
-      - name: Build validation (temporary metadata migration stage)
+      - name: Build test APK
         working-directory: openstream
         env:
-          # DEMO_KEY is used only to compile while the TMDB-backed screens are being
-          # replaced. This validation build is deliberately not uploaded as an APK.
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY || 'DEMO_KEY' }}
           TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
         run: |
@@ -64,5 +61,10 @@ jobs:
           chmod +x ./gradlew
           ./gradlew --no-daemon :app:assembleDebug
 
-      # Artifact publishing stays disabled until catalogue, search, details and episode
-      # screens have all been migrated off TMDB and the app has a usable Trakt ID.
+      - name: Upload test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: retroid-test-apk
+          path: openstream/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
