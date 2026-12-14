@@ -50,29 +50,19 @@ jobs:
             ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
           fi
 
-      - name: Verify TMDB API key is configured
-        env:
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-        run: |
-          if [ -z "$TMDB_API_KEY" ]; then
-            echo "TMDB_API_KEY is missing. Add it under Settings > Secrets and variables > Actions in this repository."
-            echo "Without a personal TMDB key, OpenStream falls back to TMDB's heavily rate-limited DEMO_KEY and the catalogue may not load."
-            exit 1
-          fi
-
-      - name: Build debug APK
+      - name: Build validation (temporary metadata migration stage)
         working-directory: openstream
         env:
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          # DEMO_KEY is used only to compile while the TMDB-backed screens are being
+          # replaced. This validation build is deliberately not uploaded as an APK.
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY || 'DEMO_KEY' }}
           TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
         run: |
+          if [ -z "$TRAKT_CLIENT_ID" ]; then
+            echo "::warning::TRAKT_CLIENT_ID is not configured; Trakt requests will not authenticate at runtime."
+          fi
           chmod +x ./gradlew
           ./gradlew --no-daemon :app:assembleDebug
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: retroid-apk
-          path: openstream/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-          retention-days: 14
+      # Artifact publishing stays disabled until catalogue, search, details and episode
+      # screens have all been migrated off TMDB and the app has a usable Trakt ID.
