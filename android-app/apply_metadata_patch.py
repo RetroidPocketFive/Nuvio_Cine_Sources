@@ -255,13 +255,14 @@ repo_source = repo_file.read_text(encoding="utf-8")
 if "import com.ivor.openstream.data.remote.TraktApi" not in repo_source:
     repo_source = repo_source.replace(
         "import com.ivor.openstream.data.remote.TmdbApi",
-        "import com.ivor.openstream.data.remote.TmdbApi\nimport com.ivor.openstream.data.remote.TraktApi"
+        "import com.ivor.openstream.data.remote.TmdbApi\\nimport com.ivor.openstream.data.remote.TraktApi\\nimport com.ivor.openstream.data.remote.toAnimeDto"
     )
 if "private val traktApi: TraktApi" not in repo_source:
     repo_source = repo_source.replace(
         "    private val api: TmdbApi,",
-        "    private val api: TmdbApi,\n    private val traktApi: TraktApi,"
+        "    private val api: TmdbApi,\\n    private val traktApi: TraktApi,"
     )
+
 catalog_anchor = "private suspend fun fetchCatalog(catalog: AnimeCatalog, api: TmdbApi): Result<List<AnimeDto>> = runCatching {"
 catalog_replacement = """private suspend fun fetchCatalog(catalog: AnimeCatalog, api: TmdbApi): Result<List<AnimeDto>> {
         when (catalog) {
@@ -295,11 +296,12 @@ catalog_replacement = """private suspend fun fetchCatalog(catalog: AnimeCatalog,
             else -> Unit
         }
         return runCatching {"""
-if(!repo_source.includes(catalog_anchor)) throw new Error("catalogue insertion point not found");
-repo_source=repo_source.replace(catalog_anchor,catalog_replacement);
-const searchStart=repo_source.indexOf("    override suspend fun searchAnime(");
-const searchEnd=repo_source.indexOf("    override suspend fun getAnimeDetails",searchStart);
-if(searchStart<0||searchEnd<0) throw new Error("search function range not found");
+if catalog_anchor not in repo_source:
+    raise SystemExit("Could not find catalogue insertion point in AnimeRepositoryImpl.kt")
+repo_source = repo_source.replace(catalog_anchor, catalog_replacement, 1)
+
+search_start = repo_source.index("    override suspend fun searchAnime(")
+search_end = repo_source.index("    override suspend fun getAnimeDetails", search_start)
 search_replacement = """    override suspend fun searchAnime(
         query: String,
         page: Int,
@@ -329,14 +331,18 @@ search_replacement = """    override suspend fun searchAnime(
     }
 
 """
-repo_source=repo_source.slice(0,searchStart)+search_replacement+repo_source.slice(searchEnd);
-repo_file.write_text(repo_source,encoding="utf-8");
-const images_file = root / "app/src/main/java/com/ivor/openstream/data/images/ArtworkPrefetcher.kt";
-const images_source = images_file.read_text(encoding="utf-8");
-images_file.write_text(images_source.replace(
+repo_source = repo_source[:search_start] + search_replacement + repo_source[search_end:]
+repo_file.write_text(repo_source, encoding="utf-8")
+
+# Trakt artwork URLs are absolute; TMDB paths still use the standard image CDN.
+images_file = root / "app/src/main/java/com/ivor/openstream/data/images/ArtworkPrefetcher.kt"
+images_source = images_file.read_text(encoding="utf-8")
+images_source = images_source.replace(
     'fun url(size: String, path: String?): String? = path?.takeIf { it.isNotBlank() }?.let { "$BASE$size$it" }',
     'fun url(size: String, path: String?): String? = path?.takeIf { it.isNotBlank() }?.let { if (it.startsWith("https://") || it.startsWith("http://")) it else "$BASE$size$it" }'
-),encoding="utf-8");
+)
+images_file.write_text(images_source, encoding="utf-8")
+
 module_dir = root / "app/src/main/java/com/ivor/openstream/di"
 (module_dir / "MetadataProviderModule.kt").write_text("""package com.ivor.openstream.di
 
