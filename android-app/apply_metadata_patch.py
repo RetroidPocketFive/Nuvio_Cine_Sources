@@ -32,6 +32,7 @@ api_dir = root / "app/src/main/java/com/ivor/openstream/data/remote"
 api_dir.mkdir(parents=True, exist_ok=True)
 (api_dir / "TraktTvMazeApi.kt").write_text("""package com.ivor.openstream.data.remote
 
+import com.ivor.openstream.data.remote.model.AnimeDto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import retrofit2.http.GET
@@ -247,6 +248,95 @@ data class TvMazeEpisode(
 )
 """, encoding="utf-8")
 
+
+# Wire Trakt into Home catalogues and search while preserving TMDB IDs for playback.
+repo_file = root / "app/src/main/java/com/ivor/openstream/data/repository/AnimeRepositoryImpl.kt"
+repo_source = repo_file.read_text(encoding="utf-8")
+if "import com.ivor.openstream.data.remote.TraktApi" not in repo_source:
+    repo_source = repo_source.replace(
+        "import com.ivor.openstream.data.remote.TmdbApi",
+        "import com.ivor.openstream.data.remote.TmdbApi\\nimport com.ivor.openstream.data.remote.TraktApi"
+    )
+if "private val traktApi: TraktApi" not in repo_source:
+    repo_source = repo_source.replace(
+        "    private val api: TmdbApi,",
+        "    private val api: TmdbApi,\\n    private val traktApi: TraktApi,"
+    )
+catalog_anchor = "private suspend fun fetchCatalog(catalog: AnimeCatalog, api: TmdbApi): Result<List<AnimeDto>> = runCatching {"
+catalog_replacement = `private suspend fun fetchCatalog(catalog: AnimeCatalog, api: TmdbApi): Result<List<AnimeDto>> {
+        when (catalog) {
+            AnimeCatalog.TRENDING -> return runCatching {
+                coroutineScope {
+                    val movies = async { traktApi.trendingMovies().map { it.movie.toAnimeDto().copy(popularity = it.watchers.toDouble()) } }
+                    val shows = async { traktApi.trendingShows().map { it.show.toAnimeDto().copy(popularity = it.watchers.toDouble()) } }
+                    (movies.await() + shows.await()).filter { it.id > 0 && it.posterPath != null }
+                        .distinctBy { "${it.mediaType}:${it.id}" }.sortedByDescending { it.popularity }
+                }
+            }
+            AnimeCatalog.POPULAR_MOVIES -> return runCatching {
+                traktApi.popularMovies().map { it.toAnimeDto() }.filter { it.id > 0 && it.posterPath != null }
+            }
+            AnimeCatalog.POPULAR_SERIES -> return runCatching {
+                traktApi.popularShows().map { it.toAnimeDto() }.filter { it.id > 0 && it.posterPath != null }
+            }
+            AnimeCatalog.TOP_RATED_MOVIES -> return runCatching {
+                traktApi.popularMovies().map { it.toAnimeDto() }
+                    .filter { it.id > 0 && it.posterPath != null }
+                    .sortedByDescending { it.voteAverage ?: 0.0 }
+            }
+            AnimeCatalog.TRENDING_ANIME -> return runCatching {
+                traktApi.popularShows().filter { show -> show.genres.any { it.equals("anime", true) } }
+                    .map { it.toAnimeDto() }.filter { it.id > 0 && it.posterPath != null }
+            }
+            AnimeCatalog.ANIME_MOVIES -> return runCatching {
+                traktApi.popularMovies().filter { movie -> movie.genres.any { it.equals("anime", true) } }
+                    .map { it.toAnimeDto() }.filter { it.id > 0 && it.posterPath != null }
+            }
+            else -> Unit
+        }
+        return runCatching {`;
+if(!repo_source.includes(catalog_anchor)) throw new Error("catalogue insertion point not found");
+repo_source=repo_source.replace(catalog_anchor,catalog_replacement);
+const searchStart=repo_source.indexOf("    override suspend fun searchAnime(");
+const searchEnd=repo_source.indexOf("    override suspend fun getAnimeDetails",searchStart);
+if(searchStart<0||searchEnd<0) throw new Error("search function range not found");
+const searchReplacement = `    override suspend fun searchAnime(
+        query: String,
+        page: Int,
+        mediaType: String,
+        sortBy: String
+    ): Result<List<AnimeDto>> = runCatching {
+        require(query.isNotBlank()) { "Search query cannot be blank" }
+        val (tvShows, movies) = coroutineScope {
+            when (mediaType) {
+                "tv" -> traktApi.searchShows(query.trim(), page).map { it.show.toAnimeDto() } to emptyList()
+                "movie" -> emptyList<AnimeDto>() to traktApi.searchMovies(query.trim(), page).map { it.movie.toAnimeDto() }
+                else -> {
+                    val tvRequest = async { traktApi.searchShows(query.trim(), page).map { it.show.toAnimeDto() } }
+                    val movieRequest = async { traktApi.searchMovies(query.trim(), page).map { it.movie.toAnimeDto() } }
+                    tvRequest.await() to movieRequest.await()
+                }
+            }
+        }
+        kids.filter(
+            AnimeSearchResults.prepare(
+                tvShows = tvShows.filter { it.id > 0 && it.posterPath != null },
+                movies = movies.filter { it.id > 0 && it.posterPath != null },
+                sortBy = sortBy,
+                query = query
+            )
+        )
+    }
+
+`;
+repo_source=repo_source.slice(0,searchStart)+searchReplacement+repo_source.slice(searchEnd);
+repo_file.write_text(repo_source,encoding="utf-8");
+const images_file = root / "app/src/main/java/com/ivor/openstream/data/images/ArtworkPrefetcher.kt";
+const images_source = images_file.read_text(encoding="utf-8");
+images_file.write_text(images_source.replace(
+    'fun url(size: String, path: String?): String? = path?.takeIf { it.isNotBlank() }?.let { "$BASE$size$it" }',
+    'fun url(size: String, path: String?): String? = path?.takeIf { it.isNotBlank() }?.let { if (it.startsWith("https://") || it.startsWith("http://")) it else "$BASE$size$it" }'
+),encoding="utf-8");
 module_dir = root / "app/src/main/java/com/ivor/openstream/di"
 (module_dir / "MetadataProviderModule.kt").write_text("""package com.ivor.openstream.di
 
