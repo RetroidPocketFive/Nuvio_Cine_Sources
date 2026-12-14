@@ -47,6 +47,16 @@ jobs:
             ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
           fi
 
+      - name: Verify TMDB API key is configured
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          if [ -z "$TMDB_API_KEY" ]; then
+            echo "TMDB_API_KEY is missing. Add it under Settings > Secrets and variables > Actions in this repository."
+            echo "Without a personal TMDB key, OpenStream falls back to TMDB's heavily rate-limited DEMO_KEY and the catalogue may not load."
+            exit 1
+          fi
+
       - name: Build debug APK
         working-directory: openstream
         env:
