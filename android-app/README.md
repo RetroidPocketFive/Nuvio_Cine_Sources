@@ -17,7 +17,7 @@ The workflow builds the upstream OpenStream project with the VidRift patch. It d
 ## Notes
 
 - Requires Android 8.0 (API 26) or newer, matching the upstream app's minimum SDK.
-- The upstream project requires a TMDB API key for normal use. Configure a repository Actions secret named `TMDB_API_KEY` before building if you have one. The upstream project otherwise uses its demo-key fallback.
+- **A personal TMDB API key is required for the catalogue to load reliably.** The upstream app falls back to TMDB's heavily rate-limited `DEMO_KEY` when no key is supplied. Before building, add a repository Actions secret named `TMDB_API_KEY`: open Settings → Secrets and variables → Actions → New repository secret. Create a free API key at https://www.themoviedb.org/settings/api. The workflow now stops with a clear error if this secret is missing, instead of uploading an APK likely to show an empty catalogue.
 - This is an unsigned debug APK for personal installation/testing.
 - OpenStream is licensed under MIT. Its original license and attribution remain with the upstream source fetched during the build.
 - The WebView uses the official VidRift embed URL supplied by the provider. It does not extract direct media URLs or bypass site protections.
