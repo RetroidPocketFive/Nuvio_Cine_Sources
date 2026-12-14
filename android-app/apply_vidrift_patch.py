@@ -52,6 +52,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 
 /**
@@ -65,8 +66,9 @@ fun VidRiftWebView(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val webView = remember {
-        WebView(androidx.compose.ui.platform.LocalContext.current).apply {
+    val context = LocalContext.current
+    val webView = remember(context) {
+        WebView(context).apply {
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -86,8 +88,8 @@ fun VidRiftWebView(
         }
     }
 
-    BackHandler(enabled = webView.canGoBack()) {
-        webView.goBack()
+    BackHandler {
+        if (webView.canGoBack()) webView.goBack() else onBackClick()
     }
 
     androidx.compose.runtime.LaunchedEffect(url) {
