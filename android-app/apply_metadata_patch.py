@@ -17,15 +17,12 @@ anchor = '        buildConfigField("String", "TMDB_API_KEY", "\\\"$tmdbApiKey\\\
 if 'buildConfigField("String", "TRAKT_CLIENT_ID"' not in source:
     if anchor not in source:
         raise SystemExit("Could not locate BuildConfig insertion point; upstream Gradle file changed.")
-    source = source.replace(
         anchor,
         anchor + '''
         val traktClientId = listOfNotNull(
             localProperties.getProperty("TRAKT_CLIENT_ID"),
             providers.environmentVariable("TRAKT_CLIENT_ID").orNull
         ).firstOrNull { it.isNotBlank() }.orEmpty()
-            .replace("\\\\", "\\\\\\\\")
-            .replace("\\\"", "\\\\\"")
         buildConfigField("String", "TRAKT_CLIENT_ID", "\\\"$traktClientId\\\"")''',
         1
     )
