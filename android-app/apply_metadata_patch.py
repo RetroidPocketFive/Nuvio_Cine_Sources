@@ -299,6 +299,14 @@ catalog_replacement = """private suspend fun fetchCatalog(catalog: AnimeCatalog,
 if catalog_anchor not in repo_source:
     raise SystemExit("Could not find catalogue insertion point in AnimeRepositoryImpl.kt")
 repo_source = repo_source.replace(catalog_anchor, catalog_replacement, 1)
+# The upstream expression-bodied function became a block-bodied function above;
+# close the function after the original runCatching lambda is retained below.
+
+# Close fetchCatalog's block body after its retained runCatching expression.
+service_method = "    override suspend fun getServiceCatalog("
+if service_method not in repo_source:
+    raise SystemExit("Could not find getServiceCatalog insertion point")
+repo_source = repo_source.replace(service_method, "    }\n\n" + service_method, 1)
 
 search_start = repo_source.index("    override suspend fun searchAnime(")
 search_end = repo_source.index("    override suspend fun getAnimeDetails", search_start)
