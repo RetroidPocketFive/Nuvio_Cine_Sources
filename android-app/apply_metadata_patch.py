@@ -41,35 +41,37 @@ import retrofit2.http.Query
 /** Trakt v2 public catalogue responses. The Client ID is supplied by the app build. */
 interface TraktApi {
     @GET("movies/trending")
-    suspend fun trendingMovies(@Query("page") page: Int = 1, @Query("limit") limit: Int = 20): List<TraktTrendingMovie>
+    suspend fun trendingMovies(@Query("page") page: Int = 1, @Query("limit") limit: Int = 20, @Query("extended") extended: String = "full"): List<TraktTrendingMovie>
 
     @GET("movies/popular")
-    suspend fun popularMovies(@Query("page") page: Int = 1, @Query("limit") limit: Int = 20): List<TraktMovie>
+    suspend fun popularMovies(@Query("page") page: Int = 1, @Query("limit") limit: Int = 20, @Query("extended") extended: String = "full"): List<TraktMovie>
 
     @GET("movies/anticipated")
-    suspend fun anticipatedMovies(@Query("page") page: Int = 1, @Query("limit") limit: Int = 20): List<TraktMovie>
+    suspend fun anticipatedMovies(@Query("page") page: Int = 1, @Query("limit") limit: Int = 20, @Query("extended") extended: String = "full"): List<TraktMovie>
 
     @GET("shows/trending")
-    suspend fun trendingShows(@Query("page") page: Int = 1, @Query("limit") limit: Int = 20): List<TraktTrendingShow>
+    suspend fun trendingShows(@Query("page") page: Int = 1, @Query("limit") limit: Int = 20, @Query("extended") extended: String = "full"): List<TraktTrendingShow>
 
     @GET("shows/popular")
-    suspend fun popularShows(@Query("page") page: Int = 1, @Query("limit") limit: Int = 20): List<TraktShow>
+    suspend fun popularShows(@Query("page") page: Int = 1, @Query("limit") limit: Int = 20, @Query("extended") extended: String = "full"): List<TraktShow>
 
     @GET("shows/anticipated")
-    suspend fun anticipatedShows(@Query("page") page: Int = 1, @Query("limit") limit: Int = 20): List<TraktShow>
+    suspend fun anticipatedShows(@Query("page") page: Int = 1, @Query("limit") limit: Int = 20, @Query("extended") extended: String = "full"): List<TraktShow>
 
     @GET("search/movie")
     suspend fun searchMovies(
         @Query("query") query: String,
         @Query("page") page: Int = 1,
-        @Query("limit") limit: Int = 20
+        @Query("limit") limit: Int = 20,
+        @Query("extended") extended: String = "full"
     ): List<TraktMovieSearchResult>
 
     @GET("search/show")
     suspend fun searchShows(
         @Query("query") query: String,
         @Query("page") page: Int = 1,
-        @Query("limit") limit: Int = 20
+        @Query("limit") limit: Int = 20,
+        @Query("extended") extended: String = "full"
     ): List<TraktShowSearchResult>
 
     @GET("movies/{id}")
@@ -99,7 +101,8 @@ data class TraktMovie(
     val rating: Double? = null,
     val votes: Int? = null,
     val genres: List<String> = emptyList(),
-    val certification: String? = null
+    val certification: String? = null,
+    val images: TraktImages? = null
 )
 
 @Serializable
@@ -115,7 +118,15 @@ data class TraktShow(
     val genres: List<String> = emptyList(),
     val certification: String? = null,
     val status: String? = null,
-    val aired_episodes: Int? = null
+    val aired_episodes: Int? = null,
+    val images: TraktImages? = null
+)
+
+@Serializable
+data class TraktImages(
+    val poster: List<String> = emptyList(),
+    val fanart: List<String> = emptyList(),
+    val thumb: List<String> = emptyList()
 )
 
 @Serializable
@@ -141,6 +152,32 @@ interface TvMazeApi {
     @GET("shows/{id}/seasons")
     suspend fun seasons(@Path("id") id: Int): List<TvMazeSeason>
 }
+
+/** Map Trakt image URLs to the app's image path fields. Coil's image loader caches requests locally. */
+fun TraktMovie.toAnimeDto(): AnimeDto = AnimeDto(
+    id = ids.tmdb ?: 0,
+    movieTitle = title,
+    overview = overview,
+    posterPath = images?.poster?.firstOrNull()?.let { if (it.startsWith("http")) it else "https://$it" },
+    backdropPath = images?.fanart?.firstOrNull()?.let { if (it.startsWith("http")) it else "https://$it" },
+    releaseDate = released ?: year?.let { "$it-01-01" },
+    voteAverage = rating,
+    mediaType = "movie",
+    popularity = votes?.toDouble()
+)
+
+fun TraktShow.toAnimeDto(): AnimeDto = AnimeDto(
+    id = ids.tmdb ?: 0,
+    tvName = title,
+    overview = overview,
+    posterPath = images?.poster?.firstOrNull()?.let { if (it.startsWith("http")) it else "https://$it" },
+    backdropPath = images?.fanart?.firstOrNull()?.let { if (it.startsWith("http")) it else "https://$it" },
+    firstAirDate = first_aired?.take(10) ?: year?.let { "$it-01-01" },
+    voteAverage = rating,
+    genreIds = if (genres.any { it.equals("anime", true) }) listOf(16) else emptyList(),
+    mediaType = "tv",
+    popularity = votes?.toDouble()
+)
 
 @Serializable
 data class TvMazeSearchResult(val score: Double = 0.0, val show: TvMazeShow)
