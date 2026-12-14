@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Add the Trakt and TVmaze API clients to the temporary OpenStream checkout.
+"""Add typed Trakt and TVmaze API clients to the temporary OpenStream checkout.
 
-This is the first migration stage: it installs typed API clients and a Trakt
-Client ID BuildConfig field. The repository layer is migrated in a later stage;
-until then the existing TMDB-backed screens are intentionally left intact.
+This is migration groundwork. The current repository/screens remain TMDB-backed
+until the catalogue, search, details and episode flows are migrated and tested.
 """
 from pathlib import Path
 
@@ -13,10 +12,11 @@ if not gradle.exists():
     raise SystemExit(f"OpenStream app Gradle file not found: {gradle}")
 
 source = gradle.read_text(encoding="utf-8")
-anchor = '        buildConfigField("String", "TMDB_API_KEY", "\\\"$tmdbApiKey\\\"")'
+anchor = '        buildConfigField("String", "TMDB_API_KEY", "\\\\"$tmdbApiKey\\\\")'
 if 'buildConfigField("String", "TRAKT_CLIENT_ID"' not in source:
     if anchor not in source:
-        raise SystemExit("Could not locate BuildConfig insertion point; upstream Gradle file changed.")
+        raise SystemExit("Could not find BuildConfig insertion point; upstream Gradle file changed.")
+    source = source.replace(
         anchor,
         anchor + '''
         val traktClientId = listOfNotNull(
