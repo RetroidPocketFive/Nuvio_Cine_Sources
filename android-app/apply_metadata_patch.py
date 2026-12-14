@@ -12,7 +12,7 @@ if not gradle.exists():
     raise SystemExit(f"OpenStream app Gradle file not found: {gradle}")
 
 source = gradle.read_text(encoding="utf-8")
-anchor = '        buildConfigField("String", "TMDB_API_KEY", "\\\\"$tmdbApiKey\\\\")'
+anchor = r'        buildConfigField("String", "TMDB_API_KEY", "\"$tmdbApiKey\"")'
 if 'buildConfigField("String", "TRAKT_CLIENT_ID"' not in source:
     if anchor not in source:
         raise SystemExit("Could not find BuildConfig insertion point; upstream Gradle file changed.")
