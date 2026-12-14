@@ -41,6 +41,9 @@ jobs:
       - name: Apply VidRift WebView integration
         run: python3 android-app/apply_vidrift_patch.py
 
+      - name: Add Trakt and TVmaze API clients
+        run: python3 android-app/apply_metadata_patch.py
+
       - name: Normalize Android 37 SDK directory for Gradle
         run: |
           if [ -d "$ANDROID_HOME/platforms/android-37.0" ] && [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
@@ -61,6 +64,7 @@ jobs:
         working-directory: openstream
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon :app:assembleDebug
