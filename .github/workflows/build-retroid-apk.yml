@@ -36,14 +36,16 @@ jobs:
           # Use a space-separated package list; the action splits this input on spaces.
           tools: false
           platform-tools: true
-          packages: "platforms;android-36 build-tools;36.0.0"
+          packages: "platforms;android-37.0 build-tools;37.0.0"
 
       - name: Apply VidRift WebView integration
         run: python3 android-app/apply_vidrift_patch.py
 
-      - name: Use installed Android SDK 36 for CI
-        working-directory: openstream
-        run: sed -i "s/compileSdk = 37/compileSdk = 36/" app/build.gradle.kts
+      - name: Normalize Android 37 SDK directory for Gradle
+        run: |
+          if [ -d "$ANDROID_HOME/platforms/android-37.0" ] && [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
 
       - name: Build debug APK
         working-directory: openstream
